@@ -22,6 +22,7 @@ class FaceAnalyzer:
 
     def draw_face_hud(self, image, mp_image, img_w, img_h):
         detection_result = self.detector.detect(mp_image)
+        face_status = "Aucun visage"
         
         if len(detection_result.face_landmarks) > 0:
             for i, face_landmarks in enumerate(detection_result.face_landmarks):
@@ -90,17 +91,13 @@ class FaceAnalyzer:
                 else:
                     face_color = (50, 120, 255) # Corail
                     text = "Tourne"
+
+                face_status = f"{text} | P:{int(x_pitch)} Y:{int(y_yaw)}"
                 
                 # Masque 3D
                 for lm in face_landmarks:
                     fcx, fcy = int(lm.x * img_w), int(lm.y * img_h)
                     cv2.circle(image, (fcx, fcy), 1, face_color, -1)
-                
-                info_text = f"{text}  P:{int(x_pitch)} Y:{int(y_yaw)}"
-                font = cv2.FONT_HERSHEY_SIMPLEX
-                text_scale = 0.5
-                text_size = cv2.getTextSize(info_text, font, text_scale, 1)[0]
-                
-                bg_x, bg_y = x_min, max(0, y_min - 30)
-                cv2.rectangle(image, (bg_x, bg_y), (bg_x + text_size[0] + 10, bg_y + text_size[1] + 10), (30, 30, 30), cv2.FILLED)
-                cv2.putText(image, info_text, (bg_x + 5, bg_y + text_size[1] + 5), font, text_scale, (255, 255, 255), 1)
+                break
+
+        return face_status

@@ -8,7 +8,34 @@ class CanvasManager:
         self.canvas = np.zeros((height, width, 3), dtype=np.uint8)
         self.prev_x, self.prev_y = 0, 0
         self.smooth_x, self.smooth_y = 0, 0
-        self.pen_color = (255, 230, 50)
+        self.available_colors = {
+            0: (255, 120, 220),
+            1: (255, 230, 50),
+            2: (120, 255, 120),
+            3: (80, 200, 255),
+            4: (255, 120, 0),
+        }
+        self.color_names = {
+            0: "Rose",
+            1: "Jaune",
+            2: "Vert",
+            3: "Bleu",
+            4: "Orange",
+        }
+        self.current_color_slot = 1
+        self.pen_color = self.available_colors[1]
+        self.brush_radius = 5
+
+    def set_pen_color(self, color_slot):
+        if color_slot in self.available_colors:
+            self.current_color_slot = color_slot
+            self.pen_color = self.available_colors[color_slot]
+
+    def get_current_color_name(self):
+        return self.color_names.get(self.current_color_slot, "Inconnue")
+
+    def get_current_color(self):
+        return self.pen_color
         
     def _smooth(self, draw_x, draw_y):
         if self.smooth_x == 0 and self.smooth_y == 0:
@@ -19,17 +46,29 @@ class CanvasManager:
             
     def draw(self, image, x, y):
         self._smooth(x, y)
-        cv2.circle(image, (self.smooth_x, self.smooth_y), 8, self.pen_color, cv2.FILLED)
+        cv2.circle(image, (self.smooth_x, self.smooth_y), self.brush_radius, self.pen_color, cv2.FILLED, lineType=cv2.LINE_AA)
         
         if self.prev_x == 0 and self.prev_y == 0:
             self.prev_x, self.prev_y = self.smooth_x, self.smooth_y
-            
-        cv2.line(self.canvas, (self.prev_x, self.prev_y), (self.smooth_x, self.smooth_y), self.pen_color, 8)
+
+        
+        cv2.line(
+            self.canvas,
+            (self.prev_x, self.prev_y),
+            (self.smooth_x, self.smooth_y),
+            self.pen_color,
+            self.brush_radius * 2,
+            lineType=cv2.LINE_AA,
+        )
+        cv2.circle(self.canvas, (self.prev_x, self.prev_y), self.brush_radius, self.pen_color, cv2.FILLED, lineType=cv2.LINE_AA)
+        cv2.circle(self.canvas, (self.smooth_x, self.smooth_y), self.brush_radius, self.pen_color, cv2.FILLED, lineType=cv2.LINE_AA)
         self.prev_x, self.prev_y = self.smooth_x, self.smooth_y
         
     def hover(self, image, x, y):
         self._smooth(x, y)
         cv2.circle(image, (self.smooth_x, self.smooth_y), 6, (200, 200, 200), 2)
+
+    def stop_stroke(self):
         self.prev_x, self.prev_y = 0, 0
         
     def erase(self, image, x, y): # image not strictly needed here but kept for signature
